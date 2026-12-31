@@ -1,0 +1,14 @@
+[project]
+name = "lastfm-converter"
+version = "0.1.0"
+description = "Converts Last.fm listening history into a Spotify playlist."
+authors = [{ name = "l3hm" }]
+requires-python = ">=3.14"
+dependencies = []
+
+[project.scripts]
+lastfm-converter = "lastfm_converter:main"
+
+[build-system]
+requires = ["uv_build>=0.14.0,<0.15.0"]
+build-backend = "uv_build"
