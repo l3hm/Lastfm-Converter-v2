@@ -1,0 +1,56 @@
+# Local assistant instructions
+/AGENTS.md
+
+# Credentials and OAuth tokens
+.env
+.env.*
+!.env.example
+.cache
+.cache-*
+.cache/
+*.token
+.spotify_cache*
+spotify_token*.json
+
+# Private exports and local state
+/data/
+/exports/
+/imports/
+/logs/
+scrobbles*.json
+scrobbles*.csv
+scrobbles*.ndjson
+top_*_tracks.json
+spotify_matches.json
+playlist_progress.json
+missed_tracks.json
+*.sqlite
+*.sqlite3
+*.db
+*.sqlite-*
+*.sqlite3-*
+*.db-*
+*.log
+*.tmp
+
+# Python environments, tools and builds
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+.coverage.*
+htmlcov/
+build/
+dist/
+*.egg-info/
+
+# Local planning documents
+/docs/ARCHITECTURE.md
+/docs/PROJECT.md
+/docs/REQUIREMENTS.md
+/docs/RESEARCH.md
+/docs/ROADMAP.md
