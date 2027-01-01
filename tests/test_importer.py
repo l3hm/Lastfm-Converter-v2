@@ -47,3 +47,52 @@ def test_skip_now_playing(record):
     del record["date"]
     scrobble = parse_scrobble(record)
     assert scrobble is None
+
+
+def test_invalid_record():
+    with pytest.raises(TypeError):
+        parse_scrobble(None)
+
+
+def test_missing_artist(record):
+    del record["artist"]
+
+    with pytest.raises(TypeError):
+        parse_scrobble(record)
+
+
+def test_empty_artist(record):
+    record["artist"]["#text"] = "   "
+
+    with pytest.raises(ValueError):
+        parse_scrobble(record)
+
+
+def test_empty_title(record):
+    record["name"] = ""
+
+    with pytest.raises(ValueError):
+        parse_scrobble(record)
+
+
+def test_missing_date(record):
+    del record["date"]
+
+    with pytest.raises(TypeError):
+        parse_scrobble(record)
+
+
+@pytest.mark.parametrize(
+    "timestamp, expected_exception",
+    [
+        ("hello", ValueError),
+        (True, TypeError),
+        (12.5, TypeError),
+    ],
+    ids=["invalid_string", "boolean", "float"],
+)
+def test_invalid_timestamp(record, timestamp, expected_exception):
+    record["date"]["uts"] = timestamp
+
+    with pytest.raises(expected_exception):
+        parse_scrobble(record)
