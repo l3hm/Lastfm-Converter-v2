@@ -1,9 +1,12 @@
+import logging
 from collections.abc import Iterator
 from pathlib import Path
 
 import ijson
 
 from lastfm_converter.models import Scrobble, Track
+
+logger = logging.getLogger(__name__)
 
 
 def _required_text(value: object, field: str) -> str:
@@ -38,8 +41,15 @@ def _parse_album(album: object) -> str | None:
     return _optional_text((album or {}).get("#text"), "Album")
 
 
+def _validate_structure(events):
+    for prefix, event, value in events:
+        if prefix in ("", "item") and event not in ("start_array", "end_array"):
+            raise ValueError("Expected an array of scrobble pages.")
+
+        yield prefix, event, value
+
+
 def parse_scrobble(record: dict) -> Scrobble | None:
-    """Parse a completed listen, skipping currently playing tracks."""
     if not isinstance(record, dict):
         raise TypeError("Record must be of type dict.")
 
@@ -63,8 +73,21 @@ def parse_scrobble(record: dict) -> Scrobble | None:
 
 
 def iter_scrobbles(path: Path) -> Iterator[Scrobble]:
+    found_scrobble = False
     with path.open("rb") as file:
-        for item in ijson.items(file, "item.item"):
-            scrobble = parse_scrobble(item)
+        events = _validate_structure(ijson.parse(file))
+        items = ijson.items(events, "item.item")
+
+        for index, item in enumerate(items, start=1):
+            try:
+                scrobble = parse_scrobble(item)
+            except (TypeError, ValueError) as error:
+                logger.warning("Skipping invalid record %d: %s", index, error)
+                continue
+
             if scrobble is not None:
+                found_scrobble = True
                 yield scrobble
+
+    if not found_scrobble:
+        raise ValueError("Export contains no valid scrobbles.")

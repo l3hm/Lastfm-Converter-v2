@@ -1,6 +1,9 @@
+import json
+
+import ijson
 import pytest
 
-from lastfm_converter.importer import parse_scrobble
+from lastfm_converter.importer import iter_scrobbles, parse_scrobble
 from lastfm_converter.models import Scrobble, Track
 
 
@@ -96,3 +99,74 @@ def test_invalid_timestamp(record, timestamp, expected_exception):
 
     with pytest.raises(expected_exception):
         parse_scrobble(record)
+
+
+def test_iter_scrobbles(tmp_path, record):
+    path = tmp_path / "scrobbles.json"
+    second_record = {**record, "name": "Reckoner"}
+    data = [[record], [second_record]]
+    path.write_text(json.dumps(data), encoding="utf-8")
+
+    scrobbles = list(iter_scrobbles(path))
+
+    assert len(scrobbles) == 2
+    assert scrobbles[0].track.title == "Nude"
+    assert scrobbles[1].track.title == "Reckoner"
+
+
+def test_skip_invalid_record(tmp_path, record):
+    path = tmp_path / "scrobbles.json"
+    data = [[record, {}, record]]
+    path.write_text(json.dumps(data), encoding="utf-8")
+
+    scrobbles = list(iter_scrobbles(path))
+
+    assert len(scrobbles) == 2
+
+
+def test_log_invalid_record(tmp_path, record, caplog):
+    path = tmp_path / "scrobbles.json"
+    data = [[record, {}, record]]
+
+    path.write_text(json.dumps(data), encoding="utf-8")
+
+    list(iter_scrobbles(path))
+
+    assert "Skipping invalid record 2: Invalid artist data" in caplog.text
+
+
+def test_missing_file(tmp_path):
+    path = tmp_path / "missing.json"
+    with pytest.raises(FileNotFoundError):
+        list(iter_scrobbles(path))
+
+
+@pytest.mark.parametrize(
+    "content, expected_exception",
+    [
+        ("[[{}]", ijson.JSONError),
+        ("{}", ValueError),
+        ("[{}]", ValueError),
+        ("[[{}], {}]", ValueError),
+    ],
+    ids=["malformed", "object", "flat_array", "invalid_page"],
+)
+def test_invalid_json(tmp_path, content, expected_exception):
+    path = tmp_path / "scrobbles.json"
+    path.write_text(content, encoding="utf-8")
+
+    with pytest.raises(expected_exception):
+        list(iter_scrobbles(path))
+
+
+@pytest.mark.parametrize(
+    "data",
+    [[], [[]], [[{}]]],
+    ids=["empty_export", "empty_page", "all_invalid"],
+)
+def test_empty_export(tmp_path, data):
+    path = tmp_path / "scrobbles.json"
+    path.write_text(json.dumps(data), encoding="utf-8")
+
+    with pytest.raises(ValueError, match="no valid scrobbles"):
+        list(iter_scrobbles(path))
