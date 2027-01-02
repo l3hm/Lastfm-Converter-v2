@@ -1,6 +1,7 @@
 import sqlite3
 from pathlib import Path
 
+from lastfm_converter.importer import iter_scrobbles
 from lastfm_converter.models import Scrobble, Track
 
 
@@ -60,3 +61,17 @@ def insert_scrobble(connection: sqlite3.Connection, scrobble: Scrobble) -> None:
         "INSERT INTO scrobbles (track_id, timestamp, album) VALUES (?, ?, ?)",
         (track_id, scrobble.timestamp, scrobble.album),
     )
+
+
+# returns number of successful imports
+def import_history(connection: sqlite3.Connection, path: Path) -> int:
+
+    counter = 0
+
+    with connection:
+        connection.execute("DELETE FROM scrobbles")
+        for scrobble in iter_scrobbles(path):
+            insert_scrobble(connection, scrobble)
+            counter += 1
+
+    return counter
